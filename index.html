@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家事記分板 🏠</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FFF8F0;
+    --warm-white: #FFFDF9;
+    --orange: #FF6B35;
+    --orange-light: #FF8C5A;
+    --yellow: #FFD166;
+    --green: #06D6A0;
+    --green-dark: #05B884;
+    --blue: #118AB2;
+    --pink: #EF476F;
+    --purple: #9B5DE5;
+    --card-shadow: 0 8px 32px rgba(0,0,0,0.10);
+    --card-shadow-hover: 0 16px 48px rgba(0,0,0,0.15);
+    --radius: 24px;
+    --radius-sm: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', 'Noto Sans TC', sans-serif;
+    background: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background deco */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, #FFD16644, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -150px; left: -150px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, #06D6A044, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; position: relative; z-index: 1; }
+  .screen.active { display: block; }
+
+  /* ===== WELCOME SCREEN ===== */
+  #welcome-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+  }
+  #welcome-screen.active { display: flex; }
+
+  .welcome-emoji {
+    font-size: 80px;
+    margin-bottom: 16px;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  .welcome-title {
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 900;
+    color: #2D2D2D;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .welcome-title span { color: var(--orange); }
+  .welcome-sub {
+    font-size: 1.1rem;
+    color: #888;
+    margin-bottom: 48px;
+    font-weight: 600;
+  }
+
+  .start-btn {
+    background: var(--orange);
+    color: white;
+    border: none;
+    padding: 18px 48px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    border-radius: 50px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 8px 24px rgba(255,107,53,0.35);
+    transition: all 0.2s ease;
+  }
+  .start-btn:hover { background: var(--orange-light); transform: translateY(-3px); box-shadow: 0 12px 32px rgba(255,107,53,0.4); }
+  .start-btn:active { transform: translateY(0); }
+
+  /* ===== SETUP SCREEN ===== */
+  #setup-screen {
+    min-height: 100vh;
+    padding: 40px 20px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  #setup-screen.active { display: block; }
+
+  .screen-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .back-btn {
+    background: white;
+    border: none;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.2rem;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--card-shadow);
+    transition: all 0.2s;
+  }
+  .back-btn:hover { transform: scale(1.1); }
+
+  .screen-title {
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: #2D2D2D;
+  }
+
+  /* Add member form */
+  .add-member-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 24px;
+    box-shadow: var(--card-shadow);
+  }
+  .add-member-card h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+
+  .avatar-picker {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .avatar-option {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    font-size: clamp(1.4rem, 4vw, 1.8rem);
+    display: flex; align-items: center; justify-content: center;
+    background: var(--cream);
+    transition: all 0.2s;
+  }
+  .avatar-option:hover { transform: scale(1.1); }
+  .avatar-option.selected {
+    border-color: var(--orange);
+    background: #FFF0E8;
+    transform: scale(1.12);
+    box-shadow: 0 4px 12px rgba(255,107,53,0.3);
+  }
+
+  .name-input-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .name-input {
+    flex: 1;
+    padding: 14px 18px;
+    border: 2px solid #EEE;
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    font-family: inherit;
+    font-weight: 600;
+    color: #2D2D2D;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .name-input:focus { border-color: var(--orange); }
+  .name-input::placeholder { color: #CCC; }
+
+  .add-btn {
+    background: var(--orange);
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(255,107,53,0.3);
+  }
+  .add-btn:hover { background: var(--orange-light); transform: translateY(-2px); }
+
+  /* Members preview */
+  .members-preview {
+    background: white;
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    box-shadow: var(--card-shadow);
+    margin-bottom: 24px;
+  }
+  .members-preview h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+  }
+
+  .member-chip-list { display: flex; flex-wrap: wrap; gap: 10px; min-height: 48px; }
+  .member-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--cream);
+    border-radius: 50px;
+    padding: 8px 14px 8px 10px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #2D2D2D;
+    animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .member-chip .chip-avatar { font-size: 1.3rem; }
+  .chip-remove {
+    background: none; border: none;
+    color: #CCC; cursor: pointer; font-size: 1rem;
+    padding: 0; line-height: 1;
+    transition: color 0.2s;
+  }
+  .chip-remove:hover { color: var(--pink); }
+
+  .empty-hint {
+    color: #CCC;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: flex; align-items: center;
+    width: 100%;
+  }
+
+  .go-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--green), var(--blue));
+    color: white;
+    border: none;
+    padding: 18px;
+    border-radius: var(--radius-sm);
+    font-size: 1.2rem;
+    font-weight: 900;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(6,214,160,0.35);
+    transition: all 0.2s;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .go-btn.enabled {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .go-btn.enabled:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(6,214,160,0.45); }
+
+  /* ===== SCOREBOARD SCREEN ===== */
+  #board-screen {
+    min-height: 100vh;
+    padding: 24px 16px 40px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  #board-screen.active { display: block; }
+
+  .board-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .board-title {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: #2D2D2D;
+  }
+
+  .date-badge {
+    background: white;
+    border-radius: 50px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #888;
+    box-shadow: var(--card-shadow);
+  }
+
+  /* Podium (top 3) */
+  .podium-section {
+    margin: 24px 0 32px;
+  }
+  .podium-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #BBB;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+  .podium {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 12px;
+    height: 160px;
+  }
+  .podium-slot {
+    flex: 1;
+    max-width: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .podium-avatar { font-size: 2.2rem; margin-bottom: 6px; }
+  .podium-name {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #2D2D2D;
+    margin-bottom: 6px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .podium-score-bubble {
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 50px;
+    margin-bottom: 6px;
+  }
+  .podium-block {
+    width: 100%;
+    border-radius: 12px 12px 0 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; font-weight: 900; color: rgba(255,255,255,0.8);
+  }
+  .podium-slot.rank-1 .podium-block { height: 110px; background: linear-gradient(180deg, #FFD166, #FFBA00); }
+  .podium-slot.rank-1 .podium-score-bubble { background: #FFBA00; }
+  .podium-slot.rank-2 .podium-block { height: 80px; background: linear-gradient(180deg, #C0C0C0, #A0A0A0); }
+  .podium-slot.rank-2 .podium-score-bubble { background: #A0A0A0; }
+  .podium-slot.rank-3 .podium-block { height: 60px; background: linear-gradient(180deg, #CD7F32, #A0622A); }
+  .podium-slot.rank-3 .podium-score-bubble { background: #A0622A; }
+
+  /* Member cards grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .member-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 24px 16px 20px;
+    text-align: center;
+    box-shadow: var(--card-shadow);
+    transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+  .member-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--member-color, var(--orange));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .member-card:hover { transform: translateY(-4px); box-shadow: var(--card-shadow-hover); }
+
+  .card-avatar { font-size: 2.8rem; margin-bottom: 8px; }
+  .card-name {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #2D2D2D;
+    margin-bottom: 12px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-score {
+    font-size: 2.4rem;
+    font-weight: 900;
+    color: var(--member-color, var(--orange));
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .card-score-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #CCC;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 16px;
+  }
+  .score-btn {
+    background: var(--member-color, var(--orange));
+    color: white;
+    border: none;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    font-size: 1.6rem;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto;
+    transition: all 0.15s ease;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--member-color, var(--orange)) 40%, transparent);
+    line-height: 1;
+  }
+  .score-btn:hover { transform: scale(1.15); }
+  .score-btn:active { transform: scale(0.95); }
+
+  /* Score pop animation */
+  .score-pop {
+    position: absolute;
+    top: 30%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--member-color, var(--orange));
+    pointer-events: none;
+    animation: scorePop 0.8s ease forwards;
+    z-index: 10;
+  }
+  @keyframes scorePop {
+    0% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-60px) scale(1.5); }
+  }
+
+  /* Bottom actions */
+  .board-actions {
+    display: flex;
+    gap: 12px;
+  }
+  .action-btn {
+    flex: 1;
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-size: 0.95rem;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .action-btn.secondary {
+    background: white;
+    color: #888;
+    box-shadow: var(--card-shadow);
+  }
+  .action-btn.secondary:hover { color: #2D2D2D; transform: translateY(-2px); }
+  .action-btn.danger {
+    background: white;
+    color: var(--pink);
+    box-shadow: var(--card-shadow);
+    border: 2px solid #FFE8EE;
+  }
+  .action-btn.danger:hover { background: var(--pink); color: white; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(239,71,111,0.3); }
+
+  /* Reset Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 36px 32px;
+    max-width: 360px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.2);
+    animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-emoji { font-size: 3rem; margin-bottom: 12px; }
+  .modal-title { font-size: 1.4rem; font-weight: 900; color: #2D2D2D; margin-bottom: 8px; }
+  .modal-text { font-size: 0.95rem; color: #888; font-weight: 600; margin-bottom: 28px; line-height: 1.5; }
+  .modal-btns { display: flex; gap: 12px; }
+  .modal-btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-size: 1rem;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .modal-btn.cancel { background: var(--cream); color: #888; }
+  .modal-btn.cancel:hover { background: #EEE; }
+  .modal-btn.confirm { background: var(--pink); color: white; }
+  .modal-btn.confirm:hover { background: #D63D63; transform: translateY(-1px); }
+
+  /* Rank badge on cards */
+  .rank-badge {
+    position: absolute;
+    top: 12px; right: 12px;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+  }
+  .rank-1 .rank-badge { background: #FFBA00; }
+  .rank-2 .rank-badge { background: #A0A0A0; }
+  .rank-3 .rank-badge { background: #A0622A; }
+
+  /* Responsive */
+  @media (max-width: 400px) {
+    .avatar-picker { grid-template-columns: repeat(5, 1fr); }
+    .podium { height: 130px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- WELCOME SCREEN -->
+<div id="welcome-screen" class="screen active">
+  <div class="welcome-emoji">🏠</div>
+  <h1 class="welcome-title">家事<span>記分板</span></h1>
+  <p class="welcome-sub">紀錄每一次的家務貢獻 ✨</p>
+  <button class="start-btn" onclick="showSetup()">開始設定家庭成員 →</button>
+</div>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen" class="screen">
+  <div class="screen-header">
+    <button class="back-btn" onclick="showWelcome()">←</button>
+    <h2 class="screen-title">新增成員</h2>
+  </div>
+
+  <div class="add-member-card">
+    <h3>選擇頭像</h3>
+    <div class="avatar-picker" id="avatar-picker">
+      <!-- avatars injected by JS -->
+    </div>
+    <div class="name-input-row">
+      <input class="name-input" id="member-name-input" type="text" placeholder="輸入成員名稱..." maxlength="10" />
+      <button class="add-btn" onclick="addMember()">＋ 新增</button>
+    </div>
+  </div>
+
+  <div class="members-preview">
+    <h3>已新增成員</h3>
+    <div class="member-chip-list" id="chip-list">
+      <span class="empty-hint">還沒有成員，快來新增吧！</span>
+    </div>
+  </div>
+
+  <button class="go-btn" id="go-btn" onclick="showBoard()">🎉 開始記分！</button>
+</div>
+
+<!-- BOARD SCREEN -->
+<div id="board-screen" class="screen">
+  <div class="board-header">
+    <h2 class="board-title">🏆 家事記分板</h2>
+    <div class="date-badge" id="date-badge"></div>
+  </div>
+
+  <div class="podium-section" id="podium-section">
+    <div class="podium-label">排行榜</div>
+    <div class="podium" id="podium"></div>
+  </div>
+
+  <div class="cards-grid" id="cards-grid"></div>
+
+  <div class="board-actions">
+    <button class="action-btn secondary" onclick="showSetup()">⚙️ 管理成員</button>
+    <button class="action-btn danger" onclick="openResetModal()">🔄 全部歸零</button>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal-card">
+    <div class="modal-emoji">🗑️</div>
+    <div class="modal-title">確定要歸零？</div>
+    <div class="modal-text">所有成員的分數將清除為 0，<br>此操作無法復原喔！</div>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeResetModal()">取消</button>
+      <button class="modal-btn confirm" onclick="confirmReset()">確定歸零</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const AVATARS = ['👦','👧','👨','👩','🧔','👴','👵','🧒','👶','🐶','🐱','🐻','🦊','🐼','🐨','🐸','🐯','🦁','🐙','🦋','🌸','⭐','🌈','🍀'];
+const COLORS = ['#FF6B35','#9B5DE5','#06D6A0','#118AB2','#EF476F','#FFD166','#07B5D2','#F18F01','#7B2D8B','#3D9970'];
+
+let members = JSON.parse(localStorage.getItem('houseMembers') || '[]');
+let selectedAvatar = AVATARS[0];
+
+function save() {
+  localStorage.setItem('houseMembers', JSON.stringify(members));
+}
+
+// ===== SCREEN NAV =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function showWelcome() { showScreen('welcome-screen'); }
+function showSetup() { renderSetup(); showScreen('setup-screen'); }
+function showBoard() { renderBoard(); showScreen('board-screen'); }
+
+// ===== SETUP =====
+function renderSetup() {
+  const picker = document.getElementById('avatar-picker');
+  picker.innerHTML = AVATARS.map((a,i) =>
+    `<div class="avatar-option${a===selectedAvatar?' selected':''}" onclick="selectAvatar('${a}',this)">${a}</div>`
+  ).join('');
+  renderChips();
+}
+
+function selectAvatar(emoji, el) {
+  selectedAvatar = emoji;
+  document.querySelectorAll('.avatar-option').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function addMember() {
+  const input = document.getElementById('member-name-input');
+  const name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  if (members.find(m => m.name === name)) {
+    input.style.borderColor = '#EF476F';
+    setTimeout(() => input.style.borderColor = '', 1200);
+    return;
+  }
+  members.push({
+    id: Date.now(),
+    name,
+    avatar: selectedAvatar,
+    score: 0,
+    color: COLORS[members.length % COLORS.length]
+  });
+  save();
+  input.value = '';
+  renderChips();
+  updateGoBtn();
+  // Cycle avatar
+  const nextIdx = (AVATARS.indexOf(selectedAvatar) + 1) % AVATARS.length;
+  selectedAvatar = AVATARS[nextIdx];
+  document.querySelectorAll('.avatar-option').forEach((el,i) => {
+    el.classList.toggle('selected', AVATARS[i] === selectedAvatar);
+  });
+}
+
+function removeMember(id) {
+  members = members.filter(m => m.id !== id);
+  save();
+  renderChips();
+  updateGoBtn();
+}
+
+function renderChips() {
+  const list = document.getElementById('chip-list');
+  if (!members.length) {
+    list.innerHTML = '<span class="empty-hint">還沒有成員，快來新增吧！</span>';
+    return;
+  }
+  list.innerHTML = members.map(m =>
+    `<div class="member-chip">
+      <span class="chip-avatar">${m.avatar}</span>
+      <span>${m.name}</span>
+      <button class="chip-remove" onclick="removeMember(${m.id})">✕</button>
+    </div>`
+  ).join('');
+}
+
+function updateGoBtn() {
+  const btn = document.getElementById('go-btn');
+  btn.classList.toggle('enabled', members.length > 0);
+}
+
+// Enter key to add
+document.getElementById('member-name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addMember();
+});
+
+// ===== BOARD =====
+function renderBoard() {
+  // Date
+  const d = new Date();
+  document.getElementById('date-badge').textContent =
+    `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+
+  renderPodium();
+  renderCards();
+}
+
+function getSortedMembers() {
+  return [...members].sort((a,b) => b.score - a.score);
+}
+
+function renderPodium() {
+  const sorted = getSortedMembers();
+  const podium = document.getElementById('podium');
+  const section = document.getElementById('podium-section');
+
+  if (sorted.length < 1) { section.style.display='none'; return; }
+  section.style.display='block';
+
+  // podium order: 2nd, 1st, 3rd (visual layout)
+  const slots = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
+  const rankClasses = members.length >= 2 ? ['rank-2','rank-1','rank-3'] : ['rank-1'];
+
+  const podiumOrder = members.length === 1 ? [sorted[0]] :
+    members.length === 2 ? [sorted[1], sorted[0]] :
+    [sorted[1], sorted[0], sorted[2]];
+  const podiumRanks = members.length === 1 ? ['rank-1'] :
+    members.length === 2 ? ['rank-2','rank-1'] :
+    ['rank-2','rank-1','rank-3'];
+  const podiumNums = members.length === 1 ? ['🥇'] :
+    members.length === 2 ? ['🥈','🥇'] :
+    ['🥈','🥇','🥉'];
+
+  podium.innerHTML = podiumOrder.map((m,i) => m ? `
+    <div class="podium-slot ${podiumRanks[i]}">
+      <div class="podium-avatar">${m.avatar}</div>
+      <div class="podium-name">${m.name}</div>
+      <div class="podium-score-bubble">${m.score} 分</div>
+      <div class="podium-block">${podiumNums[i]}</div>
+    </div>
+  ` : '').join('');
+}
+
+function renderCards() {
+  const sorted = getSortedMembers();
+  const rankMap = {};
+  sorted.forEach((m,i) => rankMap[m.id] = i+1);
+
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = members.map(m => {
+    const rank = rankMap[m.id];
+    const rankClass = rank <= 3 ? `rank-${rank}` : '';
+    const rankBadge = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '';
+    return `
+      <div class="member-card ${rankClass}" style="--member-color:${m.color}" id="card-${m.id}">
+        ${rankBadge ? `<div class="rank-badge">${rankBadge}</div>` : ''}
+        <div class="card-avatar">${m.avatar}</div>
+        <div class="card-name">${m.name}</div>
+        <div class="card-score">${m.score}</div>
+        <div class="card-score-label">分數</div>
+        <button class="score-btn" onclick="addScore(${m.id})">＋</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function addScore(id) {
+  const m = members.find(m => m.id === id);
+  if (!m) return;
+  m.score++;
+  save();
+
+  // Animate score pop
+  const card = document.getElementById(`card-${m.id}`);
+  const pop = document.createElement('div');
+  pop.className = 'score-pop';
+  pop.style.color = m.color;
+  pop.textContent = '+1';
+  card.appendChild(pop);
+  setTimeout(() => pop.remove(), 800);
+
+  // Re-render cards and podium
+  renderPodium();
+  renderCards();
+}
+
+// ===== RESET =====
+function openResetModal() {
+  document.getElementById('reset-modal').classList.add('open');
+}
+function closeResetModal() {
+  document.getElementById('reset-modal').classList.remove('open');
+}
+function confirmReset() {
+  members.forEach(m => m.score = 0);
+  save();
+  closeResetModal();
+  renderBoard();
+}
+
+// Click outside modal to close
+document.getElementById('reset-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeResetModal();
+});
+
+// ===== INIT =====
+(function init() {
+  renderSetup();
+  updateGoBtn();
+  if (members.length > 0) {
+    // Go straight to board if members exist
+    renderBoard();
+    showScreen('board-screen');
+  }
+})();
+</script>
+</body>
+</html>
